@@ -12,6 +12,7 @@ const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const departmentRoutes = require('./routes/departments');
 const dataDictRoutes = require('./routes/dataDicts');
+const employeeRoutes = require('./routes/employeeRoutes');
 
 let db;
 
@@ -25,6 +26,7 @@ const startServer = async () => {
   app.use('/api/users', userRoutes);
   app.use('/api/departments', departmentRoutes);
   app.use('/api/data-dicts', dataDictRoutes);
+  app.use('/api/employees', employeeRoutes);
 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });

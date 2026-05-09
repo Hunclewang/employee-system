@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard';
 import UserManagement from './pages/UserManagement';
 import DepartmentManagement from './pages/DepartmentManagement';
 import DataDictManagement from './pages/DataDictManagement';
+import EmployeeManagement from './pages/EmployeeManagement';
 import Profile from './pages/Profile';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
@@ -59,6 +60,14 @@ function App() {
             element={
               <ProtectedRoute allowedRoles={['admin']}>
                 <DataDictManagement />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="employees"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'hr', 'employee']}>
+                <EmployeeManagement />
               </ProtectedRoute>
             }
           />

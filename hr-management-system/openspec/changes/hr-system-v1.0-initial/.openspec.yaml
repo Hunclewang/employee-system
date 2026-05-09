@@ -1,0 +1,45 @@
+---
+spec: hr-system-v1.0-initial
+title: HR管理系统V1.0 - 基础功能完成
+version: 1.0.0
+status: completed
+
+# Metadata
+author: HR System Team
+created_at: 2026-05-08
+updated_at: 2026-05-08
+
+# Links to related artifacts
+artifacts:
+  - proposal.md
+  - spec.md
+  - tasks.md
+
+# Change scope
+scope:
+  type: feature-release
+  module: hr-management-system
+  impact:
+    - frontend
+    - backend
+    - database
+
+# Dependencies
+dependencies:
+  - node: ">=18.0.0"
+  - npm: ">=9.0.0"
+
+# Testing
+testing:
+  type: manual
+  environments:
+    - development
+
+# Deployment
+deployment:
+  frontend:
+    command: npm run dev
+    url: http://localhost:3000
+  backend:
+    command: npm start
+    url: http://localhost:3001

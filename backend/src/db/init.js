@@ -35,17 +35,22 @@ const initDB = async () => {
       username TEXT UNIQUE NOT NULL,
       password TEXT NOT NULL,
       name TEXT NOT NULL,
+      employee_id TEXT UNIQUE,
+      gender TEXT CHECK(gender IN ('male', 'female')),
       role TEXT NOT NULL CHECK(role IN ('admin', 'dept_leader', 'hr', 'employee')),
       department_id INTEGER,
+      manager_id INTEGER,
       position TEXT,
       level TEXT,
-      status TEXT DEFAULT 'active' CHECK(status IN ('active', 'inactive', 'locked')),
+      hire_date DATETIME,
+      status TEXT DEFAULT 'active' CHECK(status IN ('active', 'inactive', 'locked', 'resigned')),
       phone TEXT,
       email TEXT,
       avatar TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (department_id) REFERENCES departments(id)
+      FOREIGN KEY (department_id) REFERENCES departments(id),
+      FOREIGN KEY (manager_id) REFERENCES users(id)
     )
   `);
 
@@ -78,6 +83,28 @@ const initDB = async () => {
       expires_at DATETIME NOT NULL,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (user_id) REFERENCES users(id)
+    )
+  `);
+
+  db.run(`
+    CREATE TABLE IF NOT EXISTS approvals (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      type TEXT NOT NULL CHECK(type IN ('resign')),
+      applicant_id INTEGER NOT NULL,
+      applicant_name TEXT NOT NULL,
+      department_id INTEGER,
+      manager_id INTEGER,
+      hr_id INTEGER,
+      status TEXT DEFAULT 'pending' CHECK(status IN ('pending', 'approved', 'rejected')),
+      reason TEXT,
+      manager_comment TEXT,
+      hr_comment TEXT,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      FOREIGN KEY (applicant_id) REFERENCES users(id),
+      FOREIGN KEY (department_id) REFERENCES departments(id),
+      FOREIGN KEY (manager_id) REFERENCES users(id),
+      FOREIGN KEY (hr_id) REFERENCES users(id)
     )
   `);
 

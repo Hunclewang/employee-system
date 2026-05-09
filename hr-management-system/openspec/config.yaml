@@ -1,0 +1,90 @@
+---
+schema: spec-driven
+version: 1.0.0
+project: HR管理系统
+
+# 技术栈配置
+tech_stack:
+  frontend: React 18 + Tailwind CSS 3 + Vite
+  backend: Node.js + Express 4
+  database: SQLite (sql.js)
+  authentication: JWT
+  state_management: Zustand
+  excel_processing: xlsx
+
+# 目录结构约定
+structure:
+  changes: openspec/changes/
+  specs: openspec/specs/
+  archive: openspec/changes/archive/
+
+# 规范模板
+templates:
+  proposal:
+    sections:
+      - title: 背景与动机 (Why)
+        description: 为什么需要这个变更
+      - title: 变更内容 (What)
+        description: 具体要做什么
+      - title: 影响范围 (Impact)
+        description: 影响的模块、用户、数据
+      - title: 风险评估
+        description: 潜在风险与应对方案
+      - title: 验收标准
+        description: 如何验证变更成功
+  
+  tasks:
+    columns:
+      - id: 任务ID
+      - name: 任务名称
+      - description: 描述
+      - assignee: 负责人
+      - status: 状态
+      - dependencies: 依赖
+  
+  api_spec:
+    sections:
+      - title: 接口概述
+      - title: 请求参数
+      - title: 响应结构
+      - title: 错误码
+      - title: 业务规则
+  
+  ui_spec:
+    sections:
+      - title: 组件概述
+      - title: 状态定义
+      - title: 交互流程
+      - title: 业务规则 (When/Then)
+
+# 角色职责
+roles:
+  product_manager:
+    responsibilities:
+      - 编写 proposal.md
+      - 定义业务需求和验收标准
+  
+  tech_lead:
+    responsibilities:
+      - 编写 tasks.md
+      - 设计技术方案
+      - 维护 config.yaml
+  
+  backend_dev:
+    responsibilities:
+      - 编写 spec.md (api)
+      - 实现后端接口
+  
+  frontend_dev:
+    responsibilities:
+      - 编写 spec.md (ui)
+      - 实现前端组件
+
+# 流程规范
+workflow:
+  1. 产品经理编写 proposal.md
+  2. 技术负责人拆解 tasks.md
+  3. 前后端开发编写 spec.md (api/ui)
+  4. 开发实现并测试
+  5. 验收通过后执行 openspec archive
+  6. 归档到 specs/ 永久库
