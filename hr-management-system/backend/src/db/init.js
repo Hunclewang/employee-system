@@ -43,7 +43,7 @@ const initDB = async () => {
       position TEXT,
       level TEXT,
       hire_date DATETIME,
-      status TEXT DEFAULT 'active' CHECK(status IN ('active', 'inactive', 'locked', 'resigned')),
+      status TEXT DEFAULT 'active' CHECK(status IN ('active', 'inactive', 'locked', 'pending_resign', 'resigned')),
       phone TEXT,
       email TEXT,
       avatar TEXT,

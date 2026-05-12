@@ -281,54 +281,68 @@ const UserManagement = () => {
                   <td colSpan="9" className="px-4 py-8 text-center text-gray-500">暂无数据</td>
                 </tr>
               ) : (
-                users.map((user) => (
-                  <tr key={user.id} className="hover:bg-gray-50">
-                    <td className="px-4 py-3 text-sm text-gray-900">{user.username}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{user.name}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{getRoleLabel(user.role)}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{user.department_name || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{user.position_label || user.position || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{user.level_label || user.level || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{user.phone || '-'}</td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(user.status)}`}>
-                        {getStatusLabel(user.status)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      <button
-                        onClick={() => openEditModal(user)}
-                        className="text-blue-600 hover:text-blue-800 mr-3"
-                      >
-                        编辑
-                      </button>
-                      {user.role !== 'admin' && user.status === 'active' && (
+                users.map((user, index) => {
+                  const u = {
+                    id: user.id || `user-${index}`,
+                    username: user.username || '-',
+                    name: user.name || '-',
+                    role: user.role || 'employee',
+                    department_name: user.department_name || '-',
+                    position_label: user.position_label || user.position || '-',
+                    level_label: user.level_label || user.level || '-',
+                    phone: user.phone || '-',
+                    status: user.status || 'active',
+                    ...user
+                  };
+                  return (
+                    <tr key={`user-${u.id}-${index}`} className="hover:bg-gray-50">
+                      <td className="px-4 py-3 text-sm text-gray-900">{u.username}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{u.name}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{getRoleLabel(u.role)}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{u.department_name}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{u.position_label}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{u.level_label}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{u.phone}</td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-1 text-xs rounded-full ${getStatusColor(u.status)}`}>
+                          {getStatusLabel(u.status)}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm">
                         <button
-                          onClick={() => handleStatusChange(user.id, 'inactive')}
-                          className="text-red-600 hover:text-red-800"
+                          onClick={() => openEditModal(u)}
+                          className="text-blue-600 hover:text-blue-800 mr-3"
                         >
-                          停用
+                          编辑
                         </button>
-                      )}
-                      {user.role !== 'admin' && user.status === 'inactive' && (
-                        <button
-                          onClick={() => handleStatusChange(user.id, 'active')}
-                          className="text-green-600 hover:text-green-800"
-                        >
-                          启用
-                        </button>
-                      )}
-                      {user.role !== 'admin' && user.status === 'locked' && (
-                        <button
-                          className="text-gray-400 cursor-not-allowed"
-                          disabled
-                        >
-                          已锁定
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                        {u.role !== 'admin' && u.status === 'active' && (
+                          <button
+                            onClick={() => handleStatusChange(u.id, 'inactive')}
+                            className="text-red-600 hover:text-red-800"
+                          >
+                            停用
+                          </button>
+                        )}
+                        {u.role !== 'admin' && u.status === 'inactive' && (
+                          <button
+                            onClick={() => handleStatusChange(u.id, 'active')}
+                            className="text-green-600 hover:text-green-800"
+                          >
+                            启用
+                          </button>
+                        )}
+                        {u.role !== 'admin' && u.status === 'locked' && (
+                          <button
+                            className="text-gray-400 cursor-not-allowed"
+                            disabled
+                          >
+                            已锁定
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

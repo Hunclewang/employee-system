@@ -39,7 +39,14 @@ function App() {
           }
         >
           <Route index element={<Navigate to="/dashboard" replace />} />
-          <Route path="dashboard" element={<Dashboard />} />
+          <Route
+            path="dashboard"
+            element={
+              <ProtectedRoute allowedRoles={['admin', 'hr']}>
+                <Dashboard />
+              </ProtectedRoute>
+            }
+          />
           <Route
             path="users"
             element={

@@ -57,7 +57,7 @@ const getEmployees = (req, res) => {
       data: employees.map(e => ({
         ...e,
         gender_label: e.gender === 'male' ? '男' : e.gender === 'female' ? '女' : '-',
-        status_label: e.status === 'active' ? '在职' : e.status === 'inactive' ? '停用' : e.status === 'resigned' ? '离职' : e.status
+        status_label: e.status === 'active' ? '在职' : e.status === 'inactive' ? '停用' : e.status === 'pending_resign' ? '待离职' : e.status === 'resigned' ? '离职' : e.status
       })),
       total: countResult.total,
       page: parseInt(page),
@@ -102,7 +102,7 @@ const getEmployeeById = (req, res) => {
       employee: {
         ...employee,
         gender_label: employee.gender === 'male' ? '男' : employee.gender === 'female' ? '女' : '-',
-        status_label: employee.status === 'active' ? '在职' : employee.status === 'inactive' ? '停用' : employee.status === 'resigned' ? '离职' : employee.status
+        status_label: employee.status === 'active' ? '在职' : employee.status === 'inactive' ? '停用' : employee.status === 'pending_resign' ? '待离职' : employee.status === 'resigned' ? '离职' : employee.status
       },
       approvals
     });
@@ -162,7 +162,7 @@ const createEmployee = (req, res) => {
 const updateEmployee = (req, res) => {
   try {
     const { id } = req.params;
-    const { name, employee_id, gender, department_id, manager_id, position, level, hire_date, phone, email, status } = req.body;
+    const { name, employee_id, gender, department_id, manager_id, position, level, hire_date, phone, email, status, role } = req.body;
 
     const employee = global.db.prepare('SELECT * FROM users WHERE id = ?').get(id);
     if (!employee) {
@@ -231,6 +231,10 @@ const updateEmployee = (req, res) => {
       updates.push('status = ?');
       values.push(status);
     }
+    if (role !== undefined) {
+      updates.push('role = ?');
+      values.push(role);
+    }
 
     if (updates.length === 0) {
       return res.status(400).json({ error: '没有要更新的字段' });
@@ -290,6 +294,10 @@ const submitResign = (req, res) => {
       return res.status(400).json({ error: '该员工已离职' });
     }
 
+    if (employee.status === 'pending_resign') {
+      return res.status(400).json({ error: '该员工已有待处理的离职申请' });
+    }
+
     const currentUser = req.user;
     if (currentUser.role === 'admin' || currentUser.role === 'hr') {
       global.db.prepare('UPDATE users SET status = "resigned", updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(id);
@@ -305,6 +313,8 @@ const submitResign = (req, res) => {
       INSERT INTO approvals (type, applicant_id, applicant_name, department_id, manager_id, hr_id, reason)
       VALUES ('resign', ?, ?, ?, ?, ?, ?)
     `).run(id, employee.name, employee.department_id, managerId || null, hrId || null, reason || '');
+    
+    global.db.prepare('UPDATE users SET status = "pending_resign", updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(id);
     saveDB();
 
     res.json({ message: '离职申请已提交，请等待审批' });
@@ -454,17 +464,17 @@ const getPendingApprovals = (req, res) => {
     const currentUser = req.user;
     const { type = 'resign' } = req.query;
 
-    let whereClause = 'WHERE a.status = "pending"';
+    let whereClause = '';
     const params = [];
 
     if (currentUser.role === 'hr') {
-      whereClause += ' AND a.hr_id = ?';
+      whereClause = 'WHERE (a.status = "pending" OR a.status = "manager_approved") AND a.hr_id = ?';
       params.push(currentUser.id);
     } else if (currentUser.role === 'dept_leader') {
-      whereClause += ' AND a.manager_id = ?';
+      whereClause = 'WHERE a.status = "pending" AND a.manager_id = ?';
       params.push(currentUser.id);
     } else if (currentUser.role === 'admin') {
-      whereClause += '';
+      whereClause = 'WHERE a.status = "pending" OR a.status = "manager_approved"';
     } else {
       return res.status(403).json({ error: '权限不足' });
     }
@@ -509,7 +519,7 @@ const approveResign = (req, res) => {
       return res.status(404).json({ error: '审批记录不存在' });
     }
 
-    if (approval.status !== 'pending') {
+    if (approval.status === 'approved' || approval.status === 'rejected') {
       return res.status(400).json({ error: '该申请已处理' });
     }
 
@@ -528,14 +538,31 @@ const approveResign = (req, res) => {
           .run(comment || '', comment || '', id);
         global.db.prepare('UPDATE users SET status = "resigned", updated_at = CURRENT_TIMESTAMP WHERE id = ?')
           .run(approval.applicant_id);
+        res.json({ message: '审批已通过，员工已离职' });
       } else if (isHr) {
-        global.db.prepare('UPDATE approvals SET status = "approved", hr_comment = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
-          .run(comment || '', id);
-        global.db.prepare('UPDATE users SET status = "resigned", updated_at = CURRENT_TIMESTAMP WHERE id = ?')
-          .run(approval.applicant_id);
+        if (approval.status === 'pending') {
+          global.db.prepare('UPDATE approvals SET status = "manager_approved", hr_comment = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(comment || '', id);
+          res.json({ message: '人事已预审批，等待直属上级审批' });
+        } else {
+          global.db.prepare('UPDATE approvals SET status = "approved", hr_comment = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(comment || '', id);
+          global.db.prepare('UPDATE users SET status = "resigned", updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(approval.applicant_id);
+          res.json({ message: '二级审批已通过，员工已离职' });
+        }
       } else if (isManager) {
-        global.db.prepare('UPDATE approvals SET status = "approved", manager_comment = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
-          .run(comment || '', id);
+        if (approval.status === 'pending') {
+          global.db.prepare('UPDATE approvals SET status = "manager_approved", manager_comment = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(comment || '', id);
+          res.json({ message: '一级审批已通过，等待人事审批' });
+        } else {
+          global.db.prepare('UPDATE approvals SET status = "approved", manager_comment = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(comment || '', id);
+          global.db.prepare('UPDATE users SET status = "resigned", updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+            .run(approval.applicant_id);
+          res.json({ message: '二级审批已通过，员工已离职' });
+        }
       }
     } else {
       if (isAdmin) {
@@ -548,10 +575,12 @@ const approveResign = (req, res) => {
         global.db.prepare('UPDATE approvals SET status = "rejected", manager_comment = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?')
           .run(comment || '', id);
       }
+      global.db.prepare('UPDATE users SET status = "active", updated_at = CURRENT_TIMESTAMP WHERE id = ?')
+        .run(approval.applicant_id);
     }
 
     saveDB();
-    res.json({ message: action === 'approve' ? '审批已通过' : '审批已拒绝' });
+    res.json({ message: action === 'approve' ? (isManager ? '一级审批已通过，等待人事审批' : '审批已通过') : '审批已拒绝' });
   } catch (error) {
     console.error('Approve resign error:', error);
     res.status(500).json({ error: '服务器内部错误' });
@@ -581,9 +610,111 @@ const getApprovalById = (req, res) => {
       return res.status(404).json({ error: '审批记录不存在' });
     }
 
-    res.json({ data: approval });
+    res.json({ data: {
+      ...approval,
+      status_label: approval.status === 'pending' ? '待审批' : approval.status === 'manager_approved' ? '一级已通过' : approval.status === 'approved' ? '已通过' : approval.status === 'rejected' ? '已拒绝' : approval.status
+    } });
   } catch (error) {
     console.error('Get approval by id error:', error);
+    res.status(500).json({ error: '服务器内部错误' });
+  }
+};
+
+const getMyApprovals = (req, res) => {
+  try {
+    const currentUser = req.user;
+    const { type = 'resign', status } = req.query;
+
+    let whereClause = 'WHERE a.applicant_id = ?';
+    const params = [currentUser.id];
+
+    if (type) {
+      whereClause += ' AND a.type = ?';
+      params.push(type);
+    }
+
+    if (status) {
+      whereClause += ' AND a.status = ?';
+      params.push(status);
+    }
+
+    const approvals = global.db.prepare(`
+      SELECT a.id, a.type, a.applicant_id, a.applicant_name, a.department_id, 
+             a.status, a.reason, a.manager_comment, a.hr_comment, 
+             a.created_at, a.updated_at, d.name as department_name
+      FROM approvals a
+      LEFT JOIN departments d ON a.department_id = d.id
+      ${whereClause}
+      ORDER BY a.created_at DESC
+    `).all(...params);
+
+    res.json({ 
+      data: approvals.map(a => ({
+        ...a,
+        status_label: a.status === 'pending' ? '待审批' : a.status === 'manager_approved' ? '一级已通过' : a.status === 'approved' ? '已通过' : a.status === 'rejected' ? '已拒绝' : a.status
+      })) 
+    });
+  } catch (error) {
+    console.error('Get my approvals error:', error);
+    res.status(500).json({ error: '服务器内部错误' });
+  }
+};
+
+const getApprovalHistory = (req, res) => {
+  try {
+    const currentUser = req.user;
+
+    if (currentUser.role !== 'admin' && currentUser.role !== 'hr') {
+      return res.status(403).json({ error: '权限不足' });
+    }
+
+    const { applicant_name, status, start_date, end_date } = req.query;
+
+    let whereClause = '';
+    const params = [];
+
+    if (applicant_name) {
+      whereClause = 'WHERE a.applicant_name LIKE ?';
+      params.push(`%${applicant_name}%`);
+    }
+
+    if (status) {
+      whereClause += whereClause ? ' AND ' : 'WHERE ';
+      whereClause += 'a.status = ?';
+      params.push(status);
+    }
+
+    if (start_date) {
+      whereClause += whereClause ? ' AND ' : 'WHERE ';
+      whereClause += 'a.created_at >= ?';
+      params.push(start_date);
+    }
+
+    if (end_date) {
+      whereClause += whereClause ? ' AND ' : 'WHERE ';
+      whereClause += 'a.created_at <= ?';
+      params.push(end_date);
+    }
+
+    const approvals = global.db.prepare(`
+      SELECT a.id, a.type, a.applicant_id, a.applicant_name, a.department_id, 
+             a.status, a.reason, a.manager_comment, a.hr_comment, 
+             a.created_at, a.updated_at, d.name as department_name
+      FROM approvals a
+      LEFT JOIN departments d ON a.department_id = d.id
+      ${whereClause}
+      ORDER BY a.created_at DESC
+    `).all(...params);
+
+    res.json({ 
+      data: approvals.map(a => ({
+        ...a,
+        status_label: a.status === 'pending' ? '待审批' : a.status === 'manager_approved' ? '一级已通过' : a.status === 'approved' ? '已通过' : a.status === 'rejected' ? '已拒绝' : a.status
+      })),
+      total: approvals.length
+    });
+  } catch (error) {
+    console.error('Get approval history error:', error);
     res.status(500).json({ error: '服务器内部错误' });
   }
 };
@@ -600,5 +731,7 @@ module.exports = {
   getManagers,
   getPendingApprovals,
   approveResign,
-  getApprovalById
+  getApprovalById,
+  getMyApprovals,
+  getApprovalHistory
 };

@@ -16,6 +16,8 @@ router.get('/export', authorize('admin', 'hr'), employeeController.exportEmploye
 router.get('/managers/list', authorize('admin', 'hr'), employeeController.getManagers);
 
 router.get('/approvals/pending', authorize('admin', 'hr', 'dept_leader'), employeeController.getPendingApprovals);
+router.get('/approvals/my', authorize('admin', 'hr', 'dept_leader', 'employee'), employeeController.getMyApprovals);
+router.get('/approvals/history', authorize('admin', 'hr'), employeeController.getApprovalHistory);
 router.get('/approvals/:id', authorize('admin', 'hr', 'dept_leader'), employeeController.getApprovalById);
 router.post('/approvals/:id/action', authorize('admin', 'hr', 'dept_leader'), employeeController.approveResign);
 

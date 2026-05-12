@@ -90,43 +90,53 @@ const DepartmentManagement = () => {
     });
   };
 
-  const renderTree = (depts, level = 0) => {
-    return depts.map((dept) => (
-      <div key={dept.id} className="ml-4">
-        <div className="flex items-center justify-between py-2 px-3 hover:bg-gray-50 border-b">
-          <div className="flex items-center">
-            <span className="text-gray-400 mr-2">{'─'.repeat(level)}</span>
-            <span className="font-medium text-gray-800">{dept.name}</span>
-            {dept.parent_name && (
-              <span className="ml-2 text-sm text-gray-500">({dept.parent_name})</span>
-            )}
-          </div>
-          <div className="flex gap-2">
-            {level === 0 && (
+  const renderTree = (depts, level = 0, parentIndex = '') => {
+    return depts.map((dept, index) => {
+      const nodeId = dept.id || `dept-${parentIndex}-${index}`;
+      const safeDept = {
+        id: nodeId,
+        name: dept.name || '未命名部门',
+        parent_name: dept.parent_name,
+        children: dept.children || [],
+        ...dept
+      };
+      return (
+        <div key={nodeId} className="ml-4">
+          <div className="flex items-center justify-between py-2 px-3 hover:bg-gray-50 border-b">
+            <div className="flex items-center">
+              <span className="text-gray-400 mr-2">{'─'.repeat(level)}</span>
+              <span className="font-medium text-gray-800">{safeDept.name}</span>
+              {safeDept.parent_name && (
+                <span className="ml-2 text-sm text-gray-500">({safeDept.parent_name})</span>
+              )}
+            </div>
+            <div className="flex gap-2">
+              {level === 0 && (
+                <button
+                  onClick={() => openCreateModal(safeDept.id)}
+                  className="text-sm text-blue-600 hover:text-blue-800"
+                >
+                  添加子部门
+                </button>
+              )}
               <button
-                onClick={() => openCreateModal(dept.id)}
-                className="text-sm text-blue-600 hover:text-blue-800"
+                onClick={() => openEditModal(safeDept)}
+                className="text-sm text-gray-600 hover:text-gray-800"
               >
-                添加子部门
+                编辑
               </button>
-            )}
-            <button
-              onClick={() => openEditModal(dept)}
-              className="text-sm text-gray-600 hover:text-gray-800"
-            >
-              编辑
-            </button>
-            <button
-              onClick={() => handleDelete(dept.id)}
-              className="text-sm text-red-600 hover:text-red-800"
-            >
-              删除
-            </button>
+              <button
+                onClick={() => handleDelete(safeDept.id)}
+                className="text-sm text-red-600 hover:text-red-800"
+              >
+                删除
+              </button>
+            </div>
           </div>
+          {safeDept.children.length > 0 && renderTree(safeDept.children, level + 1, `${parentIndex}-${index}`)}
         </div>
-        {dept.children?.length > 0 && renderTree(dept.children, level + 1)}
-      </div>
-    ));
+      );
+    });
   };
 
   return (

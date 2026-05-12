@@ -3,7 +3,7 @@ const cors = require('cors');
 const { initDB, getDB, saveDB } = require('./db/init');
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3002;
 
 app.use(cors());
 app.use(express.json());
@@ -13,6 +13,7 @@ const userRoutes = require('./routes/users');
 const departmentRoutes = require('./routes/departments');
 const dataDictRoutes = require('./routes/dataDicts');
 const employeeRoutes = require('./routes/employeeRoutes');
+const dashboardRoutes = require('./routes/dashboard');
 
 let db;
 
@@ -27,6 +28,7 @@ const startServer = async () => {
   app.use('/api/departments', departmentRoutes);
   app.use('/api/data-dicts', dataDictRoutes);
   app.use('/api/employees', employeeRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
 
   app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });

@@ -28,12 +28,21 @@ const Layout = () => {
                 <span className="text-xl font-bold text-blue-600">HR管理系统</span>
               </div>
               <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
-                <Link
-                  to="/dashboard"
-                  className="border-transparent text-gray-500 hover:border-blue-500 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
-                >
-                  首页
-                </Link>
+                {(user?.role === 'admin' || user?.role === 'hr') ? (
+                  <Link
+                    to="/dashboard"
+                    className="border-transparent text-gray-500 hover:border-blue-500 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                  >
+                    仪表盘
+                  </Link>
+                ) : (
+                  <Link
+                    to="/employees"
+                    className="border-transparent text-gray-500 hover:border-blue-500 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                  >
+                    首页
+                  </Link>
+                )}
                 {(user?.role === 'admin' || user?.role === 'hr') && (
                   <Link
                     to="/users"

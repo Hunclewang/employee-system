@@ -21,6 +21,9 @@ const EmployeeManagement = () => {
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [importResult, setImportResult] = useState(null);
   const [selectedEmployeeIds, setSelectedEmployeeIds] = useState([]);
+  const [showResignModal, setShowResignModal] = useState(false);
+  const [resignEmployee, setResignEmployee] = useState(null);
+  const [resignReason, setResignReason] = useState('');
   const fileInputRef = useRef(null);
   
   const { confirm, Dialog: ConfirmDialog } = useConfirm();
@@ -201,19 +204,33 @@ const EmployeeManagement = () => {
   };
 
   const handleResign = (employee) => {
-    confirm({
-      title: '离职申请',
-      message: `确定要对 "${employee.name}" 进行离职处理吗？`,
-      confirmText: '确认',
-      onConfirm: async () => {
-        try {
-          await api.post(`/employees/${employee.id}/resign`, { reason: '' });
-          fetchEmployees();
-        } catch (err) {
-          alert(err.response?.data?.error || '操作失败');
-        }
-      },
-    });
+    const safeEmployee = {
+      id: employee.id,
+      name: employee.name || '未知',
+      department_name: employee.department_name || '-',
+      employee_id: employee.employee_id || '-',
+      ...employee
+    };
+    setResignEmployee(safeEmployee);
+    setResignReason('');
+    setShowResignModal(true);
+  };
+
+  const handleResignSubmit = async () => {
+    try {
+      if (!resignEmployee || !resignEmployee.id) {
+        alert('请选择要提交离职申请的员工');
+        return;
+      }
+      await api.post(`/employees/${resignEmployee.id}/resign`, { reason: resignReason });
+      setShowResignModal(false);
+      setResignEmployee(null);
+      setResignReason('');
+      fetchEmployees();
+      alert('离职申请已提交，请等待审批');
+    } catch (err) {
+      alert(err.response?.data?.error || '操作失败');
+    }
   };
 
   const handleExport = async () => {
@@ -261,7 +278,7 @@ const EmployeeManagement = () => {
     if (selectedEmployeeIds.length === employees.length) {
       setSelectedEmployeeIds([]);
     } else {
-      setSelectedEmployeeIds(employees.map(e => e.id));
+      setSelectedEmployeeIds(employees.map((e, index) => e.id || `temp-${index}`));
     }
   };
 
@@ -466,70 +483,88 @@ const EmployeeManagement = () => {
                   <td colSpan={canExport ? 12 : 11} className="px-4 py-8 text-center text-gray-500">暂无数据</td>
                 </tr>
               ) : (
-                employees.map((emp) => (
-                  <tr key={emp.id} className="hover:bg-gray-50">
-                    {canExport && (
-                      <td className="px-4 py-3">
-                        <input
-                          type="checkbox"
-                          checked={selectedEmployeeIds.includes(emp.id)}
-                          onChange={() => toggleSelect(emp.id)}
-                          className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
+                employees.map((emp, index) => {
+                  const employee = {
+                    id: emp.id || `temp-${index}`,
+                    employee_id: emp.employee_id || '-',
+                    name: emp.name || '未知',
+                    gender_label: emp.gender_label || '-',
+                    department_name: emp.department_name || '-',
+                    position_label: emp.position_label || '-',
+                    level_label: emp.level_label || '-',
+                    manager_name: emp.manager_name || '-',
+                    phone: emp.phone || '-',
+                    hire_date: emp.hire_date,
+                    status: emp.status || 'active',
+                    status_label: emp.status_label || '-',
+                    ...emp
+                  };
+                  return (
+                    <tr key={`emp-${employee.id}-${index}`} className="hover:bg-gray-50">
+                      {canExport && (
+                        <td className="px-4 py-3">
+                          <input
+                            type="checkbox"
+                            checked={selectedEmployeeIds.includes(employee.id)}
+                            onChange={() => toggleSelect(employee.id)}
+                            className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                          />
+                        </td>
+                      )}
+                      <td className="px-4 py-3 text-sm text-gray-900">{String(employee.employee_id)}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900 cursor-pointer text-blue-600 hover:text-blue-800">
+                        <button onClick={() => openDetailModal(employee)}>{employee.name}</button>
                       </td>
-                    )}
-                    <td className="px-4 py-3 text-sm text-gray-900">{emp.employee_id || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900 cursor-pointer text-blue-600 hover:text-blue-800">
-                      <button onClick={() => openDetailModal(emp)}>{emp.name}</button>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{emp.gender_label}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{emp.department_name || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{emp.position_label || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{emp.level_label || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{emp.manager_name || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">{emp.phone || '-'}</td>
-                    <td className="px-4 py-3 text-sm text-gray-900">
-                      {emp.hire_date ? new Date(emp.hire_date).toLocaleDateString() : '-'}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span className={`px-2 py-1 text-xs rounded-full ${
-                        emp.status === 'active' ? 'bg-green-100 text-green-800' :
-                        emp.status === 'inactive' ? 'bg-gray-100 text-gray-800' :
-                        'bg-red-100 text-red-800'
-                      }`}>
-                        {emp.status_label}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm">
-                      {(user.role === 'admin' || user.role === 'hr') && (
+                      <td className="px-4 py-3 text-sm text-gray-900">{employee.gender_label}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{employee.department_name}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{employee.position_label}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{employee.level_label}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{employee.manager_name}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">{employee.phone}</td>
+                      <td className="px-4 py-3 text-sm text-gray-900">
+                        {employee.hire_date ? new Date(employee.hire_date).toLocaleDateString() : '-'}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-1 text-xs rounded-full ${
+                          employee.status === 'active' ? 'bg-green-100 text-green-800' :
+                          employee.status === 'inactive' ? 'bg-gray-100 text-gray-800' :
+                          employee.status === 'pending_resign' ? 'bg-yellow-100 text-yellow-800' :
+                          'bg-red-100 text-red-800'
+                        }`}>
+                          {employee.status_label}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm">
+                        {(user.role === 'admin' || user.role === 'hr') && (
+                          <button
+                            onClick={() => openEditModal(employee)}
+                            className="text-blue-600 hover:text-blue-800 mr-2"
+                          >
+                            编辑
+                          </button>
+                        )}
                         <button
-                          onClick={() => openEditModal(emp)}
-                          className="text-blue-600 hover:text-blue-800 mr-2"
+                          onClick={() => openDetailModal(employee)}
+                          className="text-gray-600 hover:text-gray-800 mr-2"
                         >
-                          编辑
+                          查看
                         </button>
-                      )}
-                      <button
-                        onClick={() => openDetailModal(emp)}
-                        className="text-gray-600 hover:text-gray-800 mr-2"
-                      >
-                        查看
-                      </button>
-                      {emp.status !== 'resigned' && (
-                        <button
-                          onClick={() => handleResign(emp)}
-                          className={`${
-                            user.role === 'admin' || user.role === 'hr'
-                              ? 'text-red-600 hover:text-red-800'
-                              : 'text-orange-600 hover:text-orange-800'
-                          }`}
-                        >
-                          {user.role === 'admin' || user.role === 'hr' ? '离职' : '申请离职'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))
+                        {employee.status !== 'resigned' && (
+                          <button
+                            onClick={() => handleResign(employee)}
+                            className={`${
+                              user.role === 'admin' || user.role === 'hr'
+                                ? 'text-red-600 hover:text-red-800'
+                                : 'text-orange-600 hover:text-orange-800'
+                            }`}
+                          >
+                            {user.role === 'admin' || user.role === 'hr' ? '离职' : '申请离职'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -879,6 +914,44 @@ const EmployeeManagement = () => {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {showResignModal && resignEmployee && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 w-full max-w-md">
+            <h2 className="text-xl font-bold mb-4">申请离职</h2>
+            <div className="space-y-4">
+              <div className="bg-gray-50 p-4 rounded">
+                <p className="text-gray-700">申请人：{resignEmployee.name}</p>
+                <p className="text-gray-500 text-sm">部门：{resignEmployee.department_name || '-'}</p>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">离职原因（可选）</label>
+                <textarea
+                  value={resignReason}
+                  onChange={(e) => setResignReason(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-md"
+                  rows="4"
+                  placeholder="请输入离职原因..."
+                />
+              </div>
+              <div className="flex justify-end gap-3">
+                <button
+                  onClick={() => setShowResignModal(false)}
+                  className="px-4 py-2 border rounded-md hover:bg-gray-50"
+                >
+                  取消
+                </button>
+                <button
+                  onClick={handleResignSubmit}
+                  className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700"
+                >
+                  提交申请
+                </button>
+              </div>
+            </div>
           </div>
         </div>
       )}
