@@ -180,6 +180,16 @@ const EmployeeManagement = () => {
       return;
     }
 
+    if (formData.hire_date) {
+      const hireDate = new Date(formData.hire_date);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      if (hireDate > today) {
+        setError('入职时间不能晚于今天');
+        return;
+      }
+    }
+
     try {
       if (editingEmployee) {
         await api.put(`/employees/${editingEmployee.id}`, formData);
@@ -456,7 +466,9 @@ const EmployeeManagement = () => {
                 </tr>
               ) : employees.length === 0 ? (
                 <tr>
-                  <td colSpan={canExport ? 12 : 11} className="px-4 py-8 text-center text-gray-500">暂无数据</td>
+                  <td colSpan={canExport ? 12 : 11} className="px-4 py-8 text-center text-gray-500">
+                    <div>暂无员工信息，点击新增添加第一位员工吧</div>
+                  </td>
                 </tr>
               ) : (
                 employees.map((emp) => (

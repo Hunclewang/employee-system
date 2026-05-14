@@ -3,7 +3,8 @@ spec: users-api
 title: 用户管理接口规格
 author: 后端开发
 created_at: 2026-05-08
-version: 1.0.0
+updated_at: 2026-05-14
+version: 1.0.2
 
 ---
 
@@ -201,18 +202,67 @@ version: 1.0.0
 ## 三、业务规则
 
 ### 3.1 角色权限
-- admin：完整权限
-- hr：用户管理完整权限，部门管理只读
-- dept_leader：只能查看本部门员工
-- employee：只能查看自己
+
+| 角色 | 标识 | 权限说明 |
+|------|------|----------|
+| 管理员 | admin | 所有权限，可直接通过/驳回任何审批 |
+| 人事 | hr | 用户管理完整权限，二级审批权限，可查看所有审批历史 |
+| 部门负责人 | dept_leader | 一级审批权限，可审批下属员工申请，只能查看本部门员工 |
+| 普通员工 | employee | 仅可提交申请和查看自己的申请，只能查看自己 |
 
 ### 3.2 用户状态
-- active：正常状态
-- inactive：停用状态（不可登录）
-- locked：锁定状态（管理员操作）
-- resigned：已离职
+- active：正常状态，可登录，显示为"启用"
+- inactive：停用状态（不可登录），显示为"停用"
+- locked：锁定状态（管理员操作，不可登录），显示为"锁定"
+- resigned：已离职，不可登录，显示为"已离职"
+- pending_resign：待离职状态，可登录但不可提交新申请
 
-### 3.3 数据校验
+**状态标签样式**：
+| 状态值 | 显示文本 | 样式 |
+|--------|----------|------|
+| active | 启用 | 绿色（bg-green-100 text-green-800） |
+| inactive | 停用 | 灰色（bg-gray-100 text-gray-800） |
+| locked | 锁定 | 红色（bg-red-100 text-red-800） |
+| resigned | 已离职 | 橙色（bg-orange-100 text-orange-800） |
+
+### 3.3 用户状态流转
+```
+active → pending_resign → resigned
+     ↓
+  inactive/locked
+```
+
+### 3.4 离职审批关联规则
+- 员工提交离职申请后，状态变为pending_resign
+- 审批通过后，状态变为resigned
+- 审批驳回后，状态恢复为active
+
+### 3.5 数据校验
 - 用户名唯一
 - 手机号格式：11位数字
 - 邮箱格式验证
+- 密码长度至少6位
+
+### 3.6 日志记录规则
+- 用户创建：记录创建人ID、创建时间、用户信息
+- 用户更新：记录更新人ID、更新时间、更新字段
+- 用户删除：记录删除人ID、删除时间、被删除用户信息
+- 用户状态变更：记录操作人ID、变更前状态、变更后状态、时间
+
+### 3.7 前端页面访问权限
+
+**页面路由权限配置**：
+| 页面 | 路由 | 允许访问的角色 |
+|------|------|----------------|
+| 仪表盘 | /dashboard | admin, hr |
+| 用户管理 | /users | admin, hr |
+| 部门管理 | /departments | admin |
+| 数据字典 | /data-dicts | admin |
+| 员工管理 | /employees | admin, hr, dept_leader, employee |
+| 审批管理 | /approvals | admin, hr, dept_leader, employee |
+| 个人中心 | /profile | 所有已登录用户 |
+
+**员工管理页面权限说明**：
+- admin/hr：可查看所有员工，可进行新增、编辑、删除操作
+- dept_leader：可查看本部门员工，可查看员工详情
+- employee：只能查看自己的员工信息

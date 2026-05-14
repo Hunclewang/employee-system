@@ -37,6 +37,7 @@ const UserManagement = () => {
     { value: 'active', label: '启用' },
     { value: 'inactive', label: '停用' },
     { value: 'locked', label: '锁定' },
+    { value: 'resigned', label: '已离职' },
   ];
 
   useEffect(() => {
@@ -177,6 +178,8 @@ const UserManagement = () => {
         return 'bg-gray-100 text-gray-800';
       case 'locked':
         return 'bg-red-100 text-red-800';
+      case 'resigned':
+        return 'bg-orange-100 text-orange-800';
       default:
         return 'bg-gray-100 text-gray-800';
     }

@@ -305,6 +305,8 @@ const submitResign = (req, res) => {
       INSERT INTO approvals (type, applicant_id, applicant_name, department_id, manager_id, hr_id, reason)
       VALUES ('resign', ?, ?, ?, ?, ?, ?)
     `).run(id, employee.name, employee.department_id, managerId || null, hrId || null, reason || '');
+    
+    global.db.prepare('UPDATE users SET status = "pending_resign", updated_at = CURRENT_TIMESTAMP WHERE id = ?').run(id);
     saveDB();
 
     res.json({ message: '离职申请已提交，请等待审批' });

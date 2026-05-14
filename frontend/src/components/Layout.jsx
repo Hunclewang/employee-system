@@ -48,6 +48,14 @@ const Layout = () => {
                 >
                   员工管理
                 </Link>
+                {(user?.role === 'admin' || user?.role === 'hr' || user?.role === 'dept_leader') && (
+                  <Link
+                    to="/approvals"
+                    className="border-transparent text-gray-500 hover:border-blue-500 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium"
+                  >
+                    审批管理
+                  </Link>
+                )}
                 {user?.role === 'admin' && (
                   <>
                     <Link
